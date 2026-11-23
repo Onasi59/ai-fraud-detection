@@ -1,0 +1,25 @@
+# Operating system files
+.DS_Store
+
+# JavaScript dependencies and build output
+node_modules/
+frontend/node_modules/
+dist/
+frontend/dist/
+
+# Python environments and generated files
+venv/
+backend/venv/
+ml/venv/
+__pycache__/
+*.py[cod]
+
+# Local settings and databases
+.env
+.env.*
+!.env.example
+*.db
+
+# Large local training artefacts
+ml/data/nibss_fraud_dataset.csv
+ml/fraud_model.pkl
