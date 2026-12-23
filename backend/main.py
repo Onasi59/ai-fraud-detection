@@ -3,6 +3,8 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from database import Base, engine
+from models.transaction import Transaction
 from routes.predict import router as predict_router
 from routes.history import router as history_router
 from routes.stats import router as stats_router
@@ -25,6 +27,11 @@ app.add_middleware(
 app.include_router(predict_router)
 app.include_router(history_router)
 app.include_router(stats_router)
+
+
+@app.on_event("startup")
+def create_database_tables():
+    Base.metadata.create_all(bind=engine)
 
 
 @app.get("/")
