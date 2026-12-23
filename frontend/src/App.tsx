@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react"
 
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000"
+
 type PredictionResult = {
   message: string
   transaction_id: number
@@ -56,7 +59,7 @@ function App() {
   const [batchError, setBatchError] = useState<string | null>(null)
 
   const fetchTransactions = async () => {
-    const response = await fetch("http://127.0.0.1:8000/transactions")
+    const response = await fetch(`${API_BASE_URL}/transactions`)
 
     if (!response.ok) {
       throw new Error("Unable to load transactions")
@@ -67,7 +70,7 @@ function App() {
   }
 
   const fetchStats = async () => {
-    const response = await fetch("http://127.0.0.1:8000/stats")
+    const response = await fetch(`${API_BASE_URL}/stats`)
 
     if (!response.ok) {
       throw new Error("Unable to load dashboard statistics")
@@ -118,7 +121,7 @@ function App() {
     setResult(null)
 
     try {
-      const response = await fetch("http://127.0.0.1:8000/predict", {
+      const response = await fetch(`${API_BASE_URL}/predict`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -206,7 +209,7 @@ function App() {
       const formData = new FormData()
       formData.append("file", batchFile)
 
-      const response = await fetch("http://127.0.0.1:8000/batch-predict", {
+      const response = await fetch(`${API_BASE_URL}/batch-predict`, {
         method: "POST",
         body: formData,
       })
@@ -273,6 +276,49 @@ function App() {
 
       return secondTransaction.id - firstTransaction.id
     })
+
+  const handleExportHistory = () => {
+    if (filteredTransactions.length === 0) {
+      return
+    }
+
+    const escapeCsvValue = (value: string | number | null) => {
+      const text = value === null ? "" : String(value)
+      return `"${text.replaceAll('"', '""')}"`
+    }
+
+    const rows = filteredTransactions.map((transaction) =>
+      [
+        transaction.id,
+        transaction.customer_id,
+        transaction.amount,
+        transaction.fraud_probability,
+        transaction.prediction,
+        transaction.risk_level,
+        transaction.channel,
+        transaction.merchant_category,
+        transaction.bank,
+        transaction.location,
+        transaction.age_group,
+        transaction.timestamp,
+      ]
+        .map(escapeCsvValue)
+        .join(","),
+    )
+
+    const csv = [
+      "transaction_id,customer_id,amount,fraud_probability,prediction,risk_level,channel,merchant_category,bank,location,age_group,timestamp",
+      ...rows,
+    ].join("\n")
+
+    const file = new Blob([csv], { type: "text/csv" })
+    const fileUrl = URL.createObjectURL(file)
+    const link = document.createElement("a")
+    link.href = fileUrl
+    link.download = "transaction-history.csv"
+    link.click()
+    URL.revokeObjectURL(fileUrl)
+  }
 
   return (
     <div className="min-h-screen bg-slate-100">
@@ -978,6 +1024,15 @@ function App() {
                 <option value="MEDIUM">Medium Risk</option>
                 <option value="LOW">Low Risk</option>
               </select>
+
+              <button
+                type="button"
+                onClick={handleExportHistory}
+                disabled={filteredTransactions.length === 0}
+                className="mt-3 w-full rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-700 transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-400"
+              >
+                Export Showing Results (CSV)
+              </button>
             </div>
           </div>
 
